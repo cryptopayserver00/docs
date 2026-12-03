@@ -1,14 +1,16 @@
 ---
-title: "Reporting"
-description: "Better understand the store's reporting."
+title: "Reports"
+description: "Review merchant payment and transaction activity."
 ---
 
-CryptoPay Server offers several tools that make cryptocurrency bookkeeping easier. Reporting will allow you to visualize and export CSV data of your store.
+Reports help you reconcile invoices, payment activity, and store operations. Filter data by the dimensions available in your deployment, then export or compare it with your order system.
 
-A report consist of table of tabular data along with some useful aggregates.
+For reliable reconciliation:
 
-You can find the following reports:
+- Store your application order identifier in invoice metadata.
+- Treat confirmed server-side state as authoritative.
+- Verify webhook signatures before updating orders.
+- Retain payout transaction identifiers.
+- Reconcile wallet activity independently for accounting.
 
-* On-Chain Wallets: Each line show you the on-chain transactions affecting your wallet.
-* Products Sold: Each line represents a quantity of item sold. This is useful if you are using Point of Sale or Crowdfunding.
-* Payments: Each line represents an accounted payment to an invoice.
+Reports are operational records, not tax or financial advice.

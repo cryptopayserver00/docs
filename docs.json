@@ -1,11 +1,11 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "name": "cryptopayserver",
+  "name": "CryptoPayServer",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#0F766E",
+    "light": "#2DD4BF",
+    "dark": "#115E59"
   },
   "favicon": "/favicon.ico",
   "navigation": {
@@ -26,7 +26,7 @@
           "getting-started/register-account",
           "getting-started/create-a-store",
           {
-            "group": "(3) Wallet Setup",
+            "group": "Wallet Setup",
             "pages": [
               "getting-started/wallet-setup/index",
               "getting-started/wallet-setup/connect-wallet",
@@ -67,20 +67,33 @@
             ]
           },
           "features/payouts",
-          "features/plugins",
-          "features/reporting"
+          "features/reporting",
+          "features/webhooks",
+          "features/plugins"
         ]
       },
       {
         "group": "Integrations",
-        "pages": ["integrations/shopify", "integrations/custom-integration"]
+        "pages": [
+          "integrations/custom-integration",
+          "integrations/shopify"
+        ]
+      },
+      {
+        "group": "Deployment",
+        "pages": [
+          "deployment/self-hosting",
+          "deployment/architecture"
+        ]
       },
       {
         "group": "Plugins",
-        "pages": ["plugins/index"]
+        "pages": [
+          "plugins/index"
+        ]
       },
       {
-        "group": "Support And Community",
+        "group": "Support and Community",
         "pages": [
           "support-and-community/trouble-shooting",
           "support-and-community/support",
@@ -98,20 +111,25 @@
         {
           "anchor": "Main Site",
           "href": "https://cryptopayserver.online",
-          "icon": "book-open-cover"
+          "icon": "globe"
         }
       ]
     }
   },
   "logo": {
-    "light": "/logo/light.png",
-    "dark": "/logo/dark.png"
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg",
+    "href": "https://cryptopayserver.online"
   },
   "navbar": {
     "links": [
       {
-        "label": "Support",
-        "href": "mailto:viper.aur123@gmail.com"
+        "label": "GitHub",
+        "href": "https://github.com/cryptopayserver00/cryptopayserver"
+      },
+      {
+        "label": "Telegram",
+        "href": "https://t.me/cryptopayserver"
       }
     ],
     "primary": {

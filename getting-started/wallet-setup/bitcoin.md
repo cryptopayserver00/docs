@@ -1,6 +1,25 @@
 ---
 title: "Bitcoin"
-description: "bitcoin"
+description: "Enable Bitcoin payments for a CryptoPayServer store."
 ---
 
-Bitcoin is a decentralized digital currency that operates on a peer-to-peer network, enabling secure, anonymous transactions worldwide.
+Use Bitcoin in CryptoPayServer to accept on-chain Bitcoin payments. The store records a payment destination and the schedule worker uses Blockscan to detect on-chain settlement.
+
+<Steps>
+  <Step title="Choose the network">
+    Open your store and select mainnet for real BTC or testnet for testing with Bitcoin testnet.
+  </Step>
+  <Step title="Add the wallet">
+    In the store wallet area, generate a Bitcoin wallet or import a supported test-only mnemonic or private key. Verify the resulting address.
+  </Step>
+  <Step title="Enable payments">
+    Open the store's payment settings, enable Bitcoin, and review invoice expiration and other available payment options.
+  </Step>
+  <Step title="Create a test invoice">
+    Create a small invoice, choose Bitcoin, pay it on the selected network, and confirm the worker updates its status.
+  </Step>
+</Steps>
+
+<Tip>
+Address formats and funds are network-specific. Confirm the store's mainnet/testnet mode before sharing the invoice.
+</Tip>

@@ -1,27 +1,25 @@
 ---
-title: "Create Wallet"
-description: "Create a wallet that belongs to you."
+title: "Generate a wallet"
+description: "Create a new store wallet and back it up safely."
 ---
 
-# Create a new wallet
+Each store has **one wallet**. CryptoPayServer generates a mnemonic for that store, then derives addresses across the chains you enable.
 
-* **Hot Wallet**
-* **Watch-only wallet**
+<Steps>
+  <Step title="Generate">
+    Open the store wallet area and choose **Generate mnemonic phrase**. Set a wallet password when prompted.
+  </Step>
+  <Step title="Back up immediately">
+    Record the mnemonic offline. Do not treat the application database as your only backup.
+  </Step>
+  <Step title="Enable chains">
+    Turn on the payment methods you need, then confirm the derived receiving address for each chain and network.
+  </Step>
+  <Step title="Run a test">
+    Create and pay a small testnet invoice. Confirm settlement before moving to mainnet.
+  </Step>
+</Steps>
 
-## Hot Wallet
-
-If you do not have an existing wallet, you can generate a new one within your CryptoPay Server. Whether you have an existing wallet or not, the quickest way to get a wallet connected to your store is to create a new wallet. You can always replace it with an alternative wallet after receiving a few small payments to your server, if you just want to get your store ready quickly.
-
-This type of wallet is also necessary to use features such as Payjoin and Liquid.
-
-After creating a store, you'll be able to attach a wallet by first navigating to the sidebar or slide-out menu and clicking/tapping the Crypto button under the Wallets header.
-
-Alternatively, you can find the option to Set up a wallet on the Dashbaord.
-
-You'll focus on the I don't have a wallet section for a hot wallet and click the Create a new wallet button.
-
-This will be two options on the processing page, and in this case, we'll select the **Hot wallet button**.
-
-For more people, the default options, including **Address Type** (Segwit), should work well for most applications, and it's recommended not to change it unless you're sure of what you're doing. The Payjoin feature is optional, and you can learn more about it at the link **above**.
-
-## Watch-only wallet
+<Note>
+CryptoPayServer is not a managed custody service. You are responsible for wallet recovery and outgoing transaction controls. After a wallet exists for a store, you cannot create a second one for the same store.
+</Note>

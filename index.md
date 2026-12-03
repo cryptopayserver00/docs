@@ -1,35 +1,38 @@
 ---
-title: "Cryptopayserver"
-description: "An open-source, self-hosted crypto-payment service. Your cryptos, your data, your control — no tracking, no ads, no subscription fees."
+title: "CryptoPayServer"
+description: "Run your own multi-chain payment gateway for stores, invoices, payouts, and payment automation."
 ---
 
-<div align="center">
-  <img src="./logo/default.jpg" width="600" alt="Cryptopayserver dashboard preview" />
-</div>
+# Accept cryptocurrency on infrastructure you control
 
-## Why Cryptopayserver?
+CryptoPayServer is an open-source, self-hosted merchant payment gateway. You create stores, connect wallets, issue invoices, track settlement, and automate your backend with API keys and signed webhooks.
 
-Cryptopayserver is built for people who value sovereignty and simplicity:
+<CardGroup cols={2}>
+  <Card title="Start accepting payments" icon="rocket" href="/getting-started/register-account">
+    Register, create a store, connect a wallet, and issue your first invoice.
+  </Card>
+  <Card title="Self-host CryptoPayServer" icon="server" href="/deployment/self-hosting">
+    Deploy the app, schedule worker, and MySQL 8 with Docker Compose.
+  </Card>
+  <Card title="Build an integration" icon="code" href="/integrations/custom-integration">
+    Create invoices with `X-API-Key` and react to signed webhooks.
+  </Card>
+  <Card title="Explore the architecture" icon="diagram-project" href="/deployment/architecture">
+    Understand the Next.js, Prisma, MySQL, worker, and Blockscan components.
+  </Card>
+</CardGroup>
 
-- 💼 Accept crypto payments across multiple blockchains
-- 🏦 Perfect for buy-and-hold strategies
-- 🎯 Clear portfolio insights and transaction overview
-- 👻 Privacy-first — your data never leaves your server
-- 🧘 Minimalist design, focused on what matters
-- 😎 Fully self-hosted with **zero telemetry**
-- 👌 Open source and easily forkable
+## Supported payment networks
 
-Let me see what this project is all about:
+CryptoPayServer supports BTC and Bitcoin Lightning, LTC, BCH, XRP, TON, Tron, Solana, Ethereum, BSC, Arbitrum, Arbitrum Nova, Avalanche, Polygon, Base, and Optimism. Each store can use mainnet or testnet.
 
-<Card title="Learn" icon="rocket" href="/learn">
-  Learn how cryptopayserver work and how to use Cryptopayserver.
-</Card>
-<Card title="Getting Started" icon="rocket" href="/getting-started/register-account">
-  Start using this project from scratch.
-</Card>
-<Card title="Features" icon="rocket" href="/features/dashboard">
-  Learn about the features of this project.
-</Card>
-<Card title="Community" icon="rocket" href="/support-and-community/trouble-shooting">
-  Join the community and develop with more friends.
-</Card>
+<Note>
+CryptoPayServer is a merchant gateway. It is not a portfolio tracker, exchange, custodian, or buy-and-hold application.
+</Note>
+
+## Useful links
+
+- [Product site](https://cryptopayserver.online)
+- [Documentation](https://docs.cryptopayserver.online)
+- [GitHub](https://github.com/cryptopayserver00/cryptopayserver)
+- [Telegram community](https://t.me/cryptopayserver)

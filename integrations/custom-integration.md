@@ -1,67 +1,78 @@
 ---
-title: "Custom Integration"
-description: "Customize your app."
+title: "Custom API integration"
+description: "Create invoices with a store API key and confirm payment through signed webhooks."
 ---
 
-# Using the CryptoPay API for Custom Integration
+CryptoPayServer's primary API-key workflow is invoice creation.
 
-CryptoPay Server provides 2 APIS in order to integrate with it:
+## 1. Prepare the store
 
-- GreenField API - A RESTful API that aims to allow you to use CryptoPay Server handless. This is the recommended API for projects which do not wish to recycle code from a Bitpay integration.
-- Bitpay Invoice API - CryptoPay implements the same API as Bitpay for creating and managing invoices.
+Connect a wallet, enable a chain in payment settings, and confirm the store can create a dashboard invoice. Then create a store API key with the **Create invoice** permission. Send it only from your backend in the `X-API-Key` header.
 
-Migrating from BitPay to CryptoPay normally is as easy as changing a URL.
+## 2. Create an invoice
 
-While Bitpay only allows one account for one merchant, Crypto allows a user to manage multiple stores.
+Fetch a current rate immediately before creating the invoice. The server validates the submitted `rate` and `crypto_amount` against the store price source.
 
-# Official Client Libraries
+```bash
+curl -X POST "https://pay.example.com/api/invoice/create_invoice" \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: cps_your_store_key" \
+  -d '{
+    "store_id": 1,
+    "chain_id": 1,
+    "network": 1,
+    "amount": "10.00",
+    "currency": "USD",
+    "crypto": "ETH",
+    "crypto_amount": "0.003",
+    "rate": "3333.33",
+    "description": "Order 1042",
+    "buyer_email": "buyer@example.com",
+    "metadata": "{\"orderId\":\"1042\"}",
+    "notification_url": "https://merchant.example.com/webhooks/cryptopay",
+    "show_btc_ln": 2,
+    "show_btc_url": 1
+  }'
+```
 
-CryptoPay maintains official client libraries for **Python** and **NodeJS**.
+`network` uses `1` for mainnet and `2` for testnet. The selected chain and network must already have an active store payment setting.
 
-In addition, there are forked repositories of Bitpay's PHP and Ruby clients.
+A successful response includes:
 
-# Accessing the API Manually
+```json
+{
+  "result": true,
+  "data": {
+    "orderId": "…",
+    "accessToken": "…"
+  }
+}
+```
 
-If not using one of the libraries above, the REST API can be accessed manually.
+Use `orderId` with `accessToken` for the public invoice resource. Do not expose the API key in browser code.
 
-The authentication mechanism is using `CryptoId`.
+## 3. Verify webhooks
 
-With `CryptoId`, the `client` of the API(like an e-commerce plugin) generates a private key, then informs the `server` (CryptoPay) about the `public key`.
+Prefer store webhook settings for event delivery. If you also set `notification_url` on the invoice, treat it as a per-invoice callback target and still verify signatures the same way.
 
-Every requests to the API sent by the client is signed with the client's `private key`.
+```js
+import crypto from "node:crypto";
 
-We call `pairing` the process to inform CryptoPay about your `public key.`
+function verify(rawBody, timestamp, signature, secret) {
+  const expected = crypto
+    .createHmac("sha256", secret)
+    .update(`${timestamp}.${rawBody}`)
+    .digest("hex");
+  const left = Buffer.from(signature, "hex");
+  const right = Buffer.from(expected, "hex");
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+}
+```
 
-# Pairing process
+Use the raw request body with `X-CryptoPay-Timestamp` and `X-CryptoPay-Signature`. Reject stale requests, process duplicate events safely, and update the merchant order only after verifying the signature and expected invoice state.
 
-You first need to create a new store:
+See [Webhooks](/features/webhooks) for header details and retry behavior.
 
-1. Log in
-2. Go to Store menu
-3. Click on `Create a new store`
-4. Enter a friendly name for the store, validate.
-
-There is two method of `pairing`, click side pairing and server side pairing.
-
-## Client side pairing
-
-With client side pairing, the `client` generates a URL from their `public key` which a human user can browse to validate the pairing.
-
-Typically the URL look like `https://example.com/api-access-request?pairingCode=<pairingcode_goes_here>.`
-
-You can find documentation about how to achieve this with [this link](#).
-
-## Server side pairing
-
-The second way, is to generate your private key via some crypto library then:
-
-1. Go to the store's settings
-2. Click on `Access tokens`
-3. Click on `Create new Token`
-4. Select merchant's facade and enter your public key
-5. Click request pairing
-6. Click on Approve
-
-# Note
-
-**CryptoPay Server has an API compatible with Bitpay. changing your e-commerce application from Bitpay to CryptoPay should take minimal effort.**
+<Note>
+API keys are store-scoped credentials. CryptoPayServer does not provide Greenfield or BitPay API compatibility, and most other routes still require a browser session.
+</Note>

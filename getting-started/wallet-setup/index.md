@@ -1,13 +1,25 @@
 ---
-title: "Wallet Setup"
-description: "Set the wallet needed when setting up shop payment."
+title: "Wallet setup"
+description: "Connect payment destinations for each chain your store accepts."
 ---
 
-After **account registration** and **store creation**, it's time to configure a wallet in your CryptoPay Server, so that you can start receiving payments into it.
+CryptoPayServer supports generated and imported wallets. You can import a mnemonic or private key, and CryptoPayServer encrypts it in your database using `ENCRYPTION_KEY`. Each store has one wallet that can derive addresses for multiple chains.
 
-There are two ways to set up a wallet in CryptoPay Server:
+<Warning>
+Self-hosting does not remove key-management risk. Back up wallet secrets offline, restrict database access, protect `ENCRYPTION_KEY`, and test restoration before receiving production funds.
+</Warning>
 
-* **Connect an existing wallet**
-* **Create a new wallet**
-
-There are many options on how set up a wallet with your CryptoPay Server. It's up to you to decide what works best for you use-case. Once you configure a wallet, you're all set. The next step, is to **start exploring the features**.
+<Steps>
+  <Step title="Select a network mode">
+    Choose mainnet or testnet in the app.
+  </Step>
+  <Step title="Add the store wallet">
+    Generate a new mnemonic or import an existing mnemonic / private key. You cannot create a second wallet for the same store.
+  </Step>
+  <Step title="Enable payment settings">
+    Enable each chain you want to accept and review confirmation and invoice-expiry settings.
+  </Step>
+  <Step title="Test payment">
+    Create a small invoice and confirm that the schedule worker detects payment through Blockscan.
+  </Step>
+</Steps>

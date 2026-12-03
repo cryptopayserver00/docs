@@ -1,21 +1,21 @@
 ---
-title: "(2) Create a store"
-description: "After that, we will come to create a shop."
+title: "Create a store"
+description: "Create the merchant boundary that owns payment settings, wallets, and integrations."
 ---
 
-# Creating a Store in CryptoPay Server
+<Steps>
+  <Step title="Add the store">
+    From the dashboard, create a store and provide its merchant-facing name.
+  </Step>
+  <Step title="Choose the environment">
+    Select mainnet for real payments or testnet for testing. Confirm this choice before importing keys.
+  </Step>
+  <Step title="Configure store behavior">
+    Review checkout, payment, payout, email, and notification settings. Add a public slug if you want to expose the store page at `/s/{slug}`.
+  </Step>
+  <Step title="Assign access">
+    Use Owner, Manager, Employee, Guest, or custom roles so each team member receives only the permissions they need.
+  </Step>
+</Steps>
 
-CryptoPay Server allows you to create an unlimited number of stores. Each store need to be **connected to a wallet**, can have plugins (Point of Sale, Payment Buttons and Crowdfunding) attached to it, or be paired with external e-commerce software through one of many available integrations.
-
-To create a store, make sure you're logged in into your account,
-
-- Navigate to **Stores** in the upper navigation menu.
-- Click on the **Create Store** button.
-- Enter your store name in the text field, and select your default currency and its corresponding provider.
-- Click the `Create` button, and you have successfully created a new store.
-
-To create more stores on your instance, you can follow the same guide as described above.
-
-# Customizing your CryptoPay Store Settings
-
-**Store Settings** provides basic control over the individual store settings. Modify the confirmations, invoice expiry and more. For more information, check **Store FAQ**.
+Next, [set up a wallet](/getting-started/wallet-setup).

@@ -67,6 +67,8 @@
             ]
           },
           "features/payouts",
+          "features/escrow",
+          "features/create2-deposits",
           "features/reporting",
           "features/webhooks",
           "features/plugins"
@@ -83,7 +85,8 @@
         "group": "Deployment",
         "pages": [
           "deployment/self-hosting",
-          "deployment/architecture"
+          "deployment/architecture",
+          "deployment/escrow-ops-runbook"
         ]
       },
       {

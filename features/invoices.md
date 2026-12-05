@@ -14,3 +14,5 @@ An invoice records a fiat amount, selected cryptocurrency, calculated rate, dest
 5. Reports, notifications, and webhooks update as payment state changes.
 
 For Bitcoin, an invoice can include on-chain and Lightning payment options when both are configured.
+
+When store [escrow](/features/escrow) is enabled, a settled invoice also moves to `escrow_status=held` until you release (split) or refund it.

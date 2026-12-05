@@ -68,3 +68,4 @@ curl https://pay.example.com/api/health
 - Configure SMTP if you need password-reset email.
 - Monitor app, worker, MySQL, and Blockscan.
 - Restrict account and payout permissions with RBAC.
+- For escrow / CREATE2 / Tron multisig, complete the [Escrow ops runbook](/deployment/escrow-ops-runbook) Nile drill and mainnet small-amount checklist.

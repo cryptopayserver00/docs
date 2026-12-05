@@ -42,3 +42,47 @@ Read the raw body before JSON parsing. Re-serializing JSON can change bytes and 
 </Warning>
 
 When automatic redelivery is enabled, failed deliveries are persisted and retried with backoff, up to five attempts. Your endpoint must return a `2xx` response to count as delivered.
+
+## Envelope
+
+Every delivery uses the same envelope:
+
+```json
+{
+  "event": "invoice.settled",
+  "created_at": 1710000000,
+  "data": { }
+}
+```
+
+`X-CryptoPay-Event` matches the `event` field. **Store webhook** deliveries sign the full raw body with the webhook secret. Per-invoice `notification_url` callbacks use the same envelope and event names but are best treated as a convenience ping—prefer store webhook settings with signature verification in production.
+
+## Supported events
+
+| Event | When it fires |
+| --- | --- |
+| `invoice.settled` | On-chain or Lightning settlement marks the invoice settled |
+| `invoice.expired` | The schedule worker expires a still-processing invoice past `expiration_at` |
+| `escrow.held` | Store escrow is enabled and the settled invoice enters Held |
+| `escrow.released` | Escrow release API succeeds |
+| `split.completed` | Platform/beneficiary split amounts are recorded on release |
+| `refund.completed` | Each successful escrow refund call (partial or full) |
+| `escrow.refunded` | Escrow is fully refunded (`escrow_status` → `refunded`) |
+| `payout.completed` | An escrow platform / beneficiary / refund payout reaches Completed |
+| `webhook.test` | Manual test from the store webhook UI (payload is a ping, not an invoice) |
+
+Invoice `data` fields (settled and expired share this shape; settlement fields may be absent on expiry):
+
+| Field | Notes |
+| --- | --- |
+| `order_id` | Invoice id used in the dashboard and APIs |
+| `currency`, `amount`, `crypto`, `crypto_amount`, `rate` | Fiat and crypto amounts from the invoice |
+| `chain_id`, `network` | `network` is `1` mainnet / `2` testnet |
+| `order_status` | Current invoice status string |
+| `destination_address` | Payment destination shown on the invoice |
+| `paid` | Payment flag when present |
+| `metadata` | Merchant metadata string when set at create time |
+| `hash`, `from_address`, `to_address`, `block_timestamp` | Present after on-chain settlement when known |
+| `lightning_invoice`, `lightning_url` | Present for Lightning invoices when set |
+
+Process events idempotently by `(event, order_id)` (and `hash` when present). Do not treat webhook delivery as the only source of truth—confirm with [invoice lookup](/integrations/custom-integration) when needed.

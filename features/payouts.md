@@ -46,7 +46,16 @@ Other chains keep the EOA Send path. Safe / EVM multisig is not wired in this re
 
 ## Automated Crypto Sender
 
-Payout settings expose interval, fee block target, and USD threshold for the Automated Crypto Sender. The schedule job `schedule_payout_auto_send` currently **selects EOA candidates only** (mode = `eoa`, amount ≥ threshold) and does **not** broadcast. Multisig payouts are never auto-sent by this job.
+Under **Settings → Payout**, each chain can enable **EOA auto-send (broadcast)**:
+
+| Setting | Behavior |
+| --- | --- |
+| **Enable EOA auto-send** | `auto_send=1` — cron may broadcast |
+| **Payout mode** | Must be **EOA** (multisig never auto-broadcasts) |
+| **Threshold (USD)** | Only payouts with fiat `amount ≥ threshold` (0 = all) |
+| **Interval / fee block target** | Reserved for scheduling/fee hints; worker runs about every 2 minutes |
+
+`schedule_payout_auto_send` loads the store payment hot wallet, claims `Awaiting Payment` rows without a `tx`, broadcasts via `WEB3.sendTransaction`, attaches `tx`, and marks **Completed** when on-chain verify succeeds (otherwise leaves **In Progress** for Confirm paid). Requires a non-empty `crypto_amount` on the payout. Escrow emergency pause still blocks escrow-sourced payouts.
 
 ## Operational controls
 
@@ -60,8 +69,8 @@ Payout settings expose interval, fee block target, and USD threshold for the Aut
 
 Approval and execution stay separate. Integrators should key automation off `payout_status` and the verified `tx` field, not off a specific signing implementation.
 
-- **EOA** — manual Send (live); scheduled auto-send is a selection skeleton only
-- **Multisig** — Tron Account Permission propose → sign → broadcast (live)
+- **EOA** — manual Send (live); optional cron auto-send when `auto_send=1`
+- **Multisig** — Tron Account Permission propose → sign → broadcast (live; never auto-sent)
 
 <Warning>
 Blockchain transactions are generally irreversible. CryptoPayServer cannot recover a payout sent to the wrong address or network.

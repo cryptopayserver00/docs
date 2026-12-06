@@ -33,6 +33,7 @@ Open **Store settings → Escrow**:
 - Allow payouts before release (when off, blocks non-escrow payouts tied to a held invoice order)
 - Beneficiary allowlist (+ optional enforce on create/release)
 - Emergency pause for escrow payouts
+- Auto-sweep CREATE2 deposits (EOA treasury only; cron broadcasts deploy + sweep)
 - CREATE2 factory / implementation / treasury addresses
 
 ## API
@@ -88,9 +89,13 @@ curl -X POST "https://pay.example.com/api/invoice/refund_invoice_escrow" \
 | `crypto_amount` | Optional; omit to refund the full remaining amount |
 | `create_payout` | Default false; when true, creates an `EscrowRefund` payout |
 
-Partial refunds keep `escrow_status=held` and accumulate `refunded_crypto_amount`. A refund that exhausts the remaining amount sets `refunded`. Released escrows are not reversed by this endpoint (post-release refund policy is not wired yet).
+Partial refunds keep `escrow_status=held` and accumulate `refunded_crypto_amount`. A refund that exhausts the remaining amount sets `refunded`.
 
-If the buyer must supply an address later, set `create_payout: false` and use a [Pull Payment](/features/pull-payments/refunds) claim flow instead.
+### Post-release refund
+
+After release, pass `allow_post_release: 1` to record a clawback against the released split (`phase=post_release`). Status stays `released`; an `EscrowRefund` payout is required. See [Post-release refunds](/features/post-release-refunds).
+
+If the buyer must supply an address later (held path), set `create_payout: false` and use a [Pull Payment](/features/pull-payments/refunds) claim flow instead.
 
 ### Reconciliation
 
@@ -116,5 +121,5 @@ Returns deposit → sweep jobs → release/refund → escrow payouts / multisig 
 Payloads reuse the invoice webhook `data` shape, including escrow fields when present. `payout.completed` also includes `payout_id`, `payout_source_type`, and `payout_tx`. See [Webhooks](/features/webhooks).
 
 <Note>
-Fixed-address escrow does not freeze coins in a smart contract by itself. CREATE2 deposits isolate funds per invoice; release queues a sweep job, and treasury still broadcasts `deployDeposit` / `sweepToken` (or a multisig controlling treasury).
+Fixed-address escrow does not freeze coins in a smart contract by itself. CREATE2 deposits isolate funds per invoice; release queues a sweep job. EOA treasuries can broadcast via **Broadcast CREATE2 sweep** or Auto-sweep cron; multisig treasuries use **Propose multisig sweep** (Account Permission sign → broadcast) on the invoice Escrow panel.
 </Note>

@@ -54,7 +54,43 @@ curl -X POST "https://pay.example.com/api/invoice/create_deposit_sweep_job" \
   -d '{ "store_id": 1, "order_id": 1042 }'
 ```
 
-This queues a `deposit_sweep_jobs` row (`deploy_required` or `pending`). Escrow **release** also queues the same job by default for CREATE2 invoices (`queue_sweep`). Broadcasting `deployDeposit(salt)` and `sweepToken` is intentionally left to the treasury / multisig executor.
+This queues a `deposit_sweep_jobs` row (`deploy_required` or `pending`). Escrow **release** also queues the same job by default for CREATE2 invoices (`queue_sweep`).
+
+### Broadcast (EOA treasury)
+
+When the CREATE2 **treasury** is the store Tron payment wallet, operators can broadcast from the invoice Escrow panel (**Broadcast CREATE2 sweep**) or:
+
+```bash
+# Session cookie + account/wallet passwords (not API-key)
+curl -X POST "https://pay.example.com/api/invoice/execute_deposit_sweep_job" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "store_id": 1,
+    "order_id": 1042,
+    "account_password": "…",
+    "wallet_password": "…"
+  }'
+```
+
+This runs `DepositFactory.deployDeposit(salt)` (idempotent if already deployed), sets `deposit_deployed=1`, then `DepositReceiver.sweepToken(token, 0)`.
+
+Enable **Store settings → Escrow → Auto-sweep CREATE2 deposits** so `schedule_deposit_sweep_auto` (worker every 2 minutes) executes queued jobs the same way. Auto-sweep requires `treasury ==` store Tron payment address.
+
+### Multisig treasury (Account Permission)
+
+When treasury is a Tron multisig (not the store hot wallet), use the invoice Escrow panel:
+
+1. **Propose multisig sweep** — builds unsigned `deployDeposit` or `sweepToken` (permission id / threshold from **Settings → Payout → Tron**)
+2. Collect signatures (`sign_multisig_deposit_sweep`)
+3. **Broadcast** — on deploy success, propose the sweep step next
+
+```bash
+curl -X POST "https://pay.example.com/api/invoice/propose_multisig_deposit_sweep" \
+  -H "Content-Type: application/json" \
+  -d '{ "store_id": 1, "order_id": 1042 }'
+```
+
+Sign / broadcast APIs mirror payout multisig (`sign_multisig_deposit_sweep`, `broadcast_multisig_deposit_sweep`). Reconciliation includes `sweepProposals`.
 
 ## Escrow
 
@@ -63,10 +99,11 @@ CREATE2 only changes **where funds land**. [Escrow](/features/escrow) hold → r
 ## Security and trust model
 
 - Salt is `keccak256(storeId, orderId)`. Invoice `order_id` is globally unique and `deposit_salt` is uniquely indexed — collisions are rejected at create time.
+- **Tron CREATE2 prefix is `0x41` (TIP-26), not Ethereum `0xff`.** Factory `predictDeposit` and CPS off-chain prediction must match; a `0xff` factory reverts `deployDeposit` with `address mismatch`.
 - Only the factory **treasury** may sweep clones or rotate treasury (`setTreasury`). Prefer a multisig treasury.
 - Clones initialize once; there is no upgrade proxy and no on-chain pause. Use store **Emergency pause escrow payouts** for ops freezes.
-- Always verify predicted addresses against on-chain `DepositFactory.predictDeposit` before mainnet volume. See the [ops runbook](/deployment/escrow-ops-runbook).
+- Always verify predicted addresses against on-chain `DepositFactory.predictDeposit`, then run one Nile `deployDeposit` smoke test before mainnet volume. See the [ops runbook](/deployment/escrow-ops-runbook).
 
 <Warning>
-Energy/bandwidth is required for deploy and TRC20 sweeps on Tron. Third-party contract audit status is tracked in `contracts/README.md` in the app repository.
+Energy/bandwidth is required for deploy and TRC20 sweeps on Tron. After upgrading CREATE2 bytecode, use **Force redeploy** — invoices created against an old `0xff` factory cannot be swept by a new `0x41` factory. Third-party contract audit status is tracked in `contracts/README.md` in the app repository.
 </Warning>

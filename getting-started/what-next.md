@@ -8,13 +8,13 @@ description: "Move from a working test invoice to a production-ready merchant se
     Create a scoped API key and integrate your backend.
   </Card>
   <Card title="Configure webhooks" icon="webhook" href="/features/webhooks">
-    Verify signed payment events and monitor retries.
+    Verify signed payment events and monitor delivery history.
+  </Card>
+  <Card title="Connect a plugin" icon="puzzle-piece" href="/features/plugins">
+    Use Shopify, Point of Sale, Pay Button, or Crowdfunding.
   </Card>
   <Card title="Invite your team" icon="users" href="/features/dashboard">
-    Assign built-in or custom roles.
-  </Card>
-  <Card title="Harden deployment" icon="shield" href="/deployment/self-hosting">
-    Add TLS, backups, secret rotation, and service monitoring.
+    Assign roles and review the store audit log.
   </Card>
 </CardGroup>
 

@@ -10,13 +10,14 @@ CryptoPayServer is an open-source payment gateway that you run on your own serve
 - Create stores with independent wallets and payment settings.
 - Generate invoices and public checkout links.
 - Share reusable Payment Requests.
-- Offer Pull Payments and process payouts.
+- Offer Pull Payments and process payouts (EOA, Tron multisig, optional EOA auto-send).
 - Review transaction and payment reports.
-- Send signed webhooks to your application.
-- Give team members built-in or custom roles.
+- Send signed webhooks and inspect delivery history from Settings.
+- Connect Shopify, Point of Sale, Pay Button, or Crowdfunding plugins.
+- Give team members built-in or custom roles and review the store audit log.
 - Protect accounts with TOTP 2FA and login codes.
 
-Wallet mnemonics and private keys can be generated or imported. They are encrypted with your `ENCRYPTION_KEY` before being stored in your MySQL database. You remain responsible for backups, access control, and secure key management.
+Wallet mnemonics and private keys can be generated or imported. Secrets are encrypted with your `ENCRYPTION_KEY` before being stored in MySQL. HD wallets derive signing keys at use time. You remain responsible for backups, access control, and secure key management.
 
 ## How settlement works
 

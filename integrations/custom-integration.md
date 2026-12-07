@@ -3,7 +3,20 @@ title: "Custom API integration"
 description: "Create and look up invoices with a store API key and confirm payment through signed webhooks."
 ---
 
-CryptoPayServer's store API-key workflow covers **invoice creation** and **invoice lookup by order id**. Most other routes still require a browser session.
+CryptoPayServer's store **API key** surface is invoice- and escrow-focused. Most other routes still require a browser session. Checkout links use a separate **access token**—do not send API keys to browsers.
+
+## Live API-key routes
+
+| Method | Path | Permission |
+| --- | --- | --- |
+| `POST` | `/api/invoice/create_invoice` | Create an invoice (2) |
+| `GET` | `/api/invoice/find_invoice_by_order_id` | View / Create / Modify invoices (1\|2\|3) |
+| `POST` | `/api/invoice/release_invoice_escrow` | Modify invoices (3) |
+| `POST` | `/api/invoice/refund_invoice_escrow` | Modify invoices (3) |
+| `POST` | `/api/invoice/create_deposit_sweep_job` | Modify invoices (3) |
+| `GET` | `/api/invoice/find_escrow_reconciliation` | View / Create / Modify invoices (1\|2\|3) |
+
+Business failures often return HTTP `200` with `result: false`. Auth failures use `401` / `403`; rate limits use `429`.
 
 ## 1. Prepare the store
 
@@ -11,6 +24,7 @@ Connect a wallet, enable a chain in payment settings, and confirm the store can 
 
 - **Create an invoice** — required to create invoices
 - **View invoices** — recommended so your backend can poll status by `order_id`
+- **Modify invoices** — required for escrow release / refund / CREATE2 sweep jobs
 
 Send the key only from your backend in the `X-API-Key` header.
 
@@ -126,6 +140,10 @@ curl -X POST "https://pay.example.com/api/invoice/refund_invoice_escrow" \
 
 API keys need the **Modify invoices** permission for release/refund. Use `GET /api/invoice/find_escrow_reconciliation` to pull the deposit → sweep → split/refund → payout chain for a single `order_id` after ops events.
 
+CREATE2 deposit ops can queue a sweep with `POST /api/invoice/create_deposit_sweep_job` when your store uses `deposit_mode=create2`. See [CREATE2 deposits](/features/create2-deposits).
+
+Monitor delivery under **Settings → Webhooks** (history, details, manual retry). See [Webhooks](/features/webhooks).
+
 <Note>
-API keys are store-scoped credentials. CryptoPayServer does not provide Greenfield or BitPay API compatibility. Grant only the permissions your integration needs.
+API keys are store-scoped credentials. CryptoPayServer does not provide Greenfield or BitPay API compatibility. Extra permission checkboxes in the UI that are not listed above are not wired to live API-key routes yet—grant only what your integration needs.
 </Note>

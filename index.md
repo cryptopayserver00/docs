@@ -17,8 +17,8 @@ CryptoPayServer is an open-source, self-hosted merchant payment gateway. You cre
   <Card title="Build an integration" icon="code" href="/integrations/custom-integration">
     Create invoices with `X-API-Key` and react to signed webhooks.
   </Card>
-  <Card title="Explore the architecture" icon="diagram-project" href="/deployment/architecture">
-    Understand the Next.js, Prisma, MySQL, worker, and Blockscan components.
+  <Card title="Connect Shopify" icon="bag-shopping" href="/integrations/shopify">
+    Map Shopify orders to CryptoPayServer checkout invoices.
   </Card>
 </CardGroup>
 

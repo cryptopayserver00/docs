@@ -1,6 +1,6 @@
 ---
 title: "Webhooks"
-description: "Receive and verify signed CryptoPayServer events."
+description: "Receive, verify, and monitor signed CryptoPayServer events."
 ---
 
 Configure store webhooks to notify your backend when invoice state changes. CryptoPayServer sends JSON with an event name, creation time, and event data.
@@ -41,7 +41,16 @@ export function verifyCryptoPayWebhook(rawBody, headers, secret) {
 Read the raw body before JSON parsing. Re-serializing JSON can change bytes and invalidate the signature. Also reject stale timestamps and make event processing idempotent.
 </Warning>
 
-When automatic redelivery is enabled, failed deliveries are persisted and retried with backoff, up to five attempts. Your endpoint must return a `2xx` response to count as delivered.
+## Delivery history
+
+Under **Settings → Webhooks**, CryptoPayServer shows **delivery history** for the store:
+
+- Status: pending / delivered / failed
+- Attempts, last error, next retry time
+- **Details** dialog with a payload preview (secrets excluded)
+- Manual **Retry** for failed or pending rows
+
+When automatic redelivery is enabled, failed deliveries are persisted and retried with backoff (schedule worker), up to five attempts by default. Your endpoint must return a `2xx` response to count as delivered. Manual retry from the UI can re-attempt a row even after the automatic attempt budget.
 
 ## Envelope
 

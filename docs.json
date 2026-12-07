@@ -71,6 +71,7 @@
           "features/create2-deposits",
           "features/reporting",
           "features/webhooks",
+          "features/audit-log",
           "features/plugins"
         ]
       },

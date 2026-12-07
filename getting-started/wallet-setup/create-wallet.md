@@ -3,7 +3,7 @@ title: "Generate a wallet"
 description: "Create a new store wallet and back it up safely."
 ---
 
-Each store has **one wallet**. CryptoPayServer generates a mnemonic for that store, then derives addresses across the chains you enable.
+Each store has **one wallet**. CryptoPayServer generates a mnemonic for that store, then derives addresses across the chains you enable. Signing uses HD derivation from the encrypted mnemonic at use time—address rows do not retain separate private-key ciphertext for HD wallets.
 
 <Steps>
   <Step title="Generate">

@@ -60,12 +60,18 @@ curl https://pay.example.com/api/health
 
 `database` should be `up`. Blockscan appears as `up` when configured; the health endpoint reports it as `skipped` when unset. Also inspect worker logs and complete a low-value test payment.
 
+## Optional configuration
+
+- `ALCHEMY_API_KEY`: richer NFT indexing on **My Assets** (falls back to curated collections when unset).
+- Shopify Admin credentials are stored encrypted in the database after you save them in **Plugins → Shopify**—they are not env vars.
+- After upgrading HD-wallet storage, optionally clear leftover per-address private-key ciphertext with `scripts/clear-hd-private-keys.mjs` (dry-run first, then `--apply`). See [Multi-chain wallets](/features/wallet).
+
 ## Production checklist
 
 - Persist and back up MySQL.
 - Back up wallet recovery material separately.
 - Protect and rotate secrets with a documented recovery plan.
 - Configure SMTP if you need password-reset email.
-- Monitor app, worker, MySQL, and Blockscan.
-- Restrict account and payout permissions with RBAC.
+- Monitor app, worker, MySQL, Blockscan, and webhook delivery history.
+- Restrict account and payout permissions with RBAC; review the store [audit log](/features/audit-log) after sensitive ops.
 - For escrow / CREATE2 / Tron multisig, complete the [Escrow ops runbook](/deployment/escrow-ops-runbook) Nile drill and mainnet small-amount checklist.

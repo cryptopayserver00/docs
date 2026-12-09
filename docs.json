@@ -1,124 +1,281 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
+  "theme": "maple",
   "name": "CryptoPayServer",
   "colors": {
-    "primary": "#0F766E",
+    "primary": "#0D9488",
     "light": "#2DD4BF",
-    "dark": "#115E59"
+    "dark": "#0F766E"
   },
   "favicon": "/favicon.ico",
+  "fonts": {
+    "heading": {
+      "family": "Inter",
+      "weight": 600
+    },
+    "body": {
+      "family": "Inter"
+    }
+  },
   "navigation": {
-    "pages": [
+    "languages": [
       {
-        "group": "Learn",
-        "pages": [
-          "learn/introduction",
-          "learn/try-it-out",
-          "learn/walkthrough",
-          "learn/use-case",
-          "learn/vs-others"
-        ]
-      },
-      {
-        "group": "Getting Started",
-        "pages": [
-          "getting-started/register-account",
-          "getting-started/create-a-store",
+        "language": "en",
+        "tabs": [
           {
-            "group": "Wallet Setup",
-            "pages": [
-              "getting-started/wallet-setup/index",
-              "getting-started/wallet-setup/connect-wallet",
-              "getting-started/wallet-setup/create-wallet",
-              "getting-started/wallet-setup/bitcoin",
-              "getting-started/wallet-setup/bitcoin-lightning-network",
-              "getting-started/wallet-setup/litecoin",
-              "getting-started/wallet-setup/xrp",
-              "getting-started/wallet-setup/bitcoin-cash",
-              "getting-started/wallet-setup/ethereum",
-              "getting-started/wallet-setup/tron",
-              "getting-started/wallet-setup/solana",
-              "getting-started/wallet-setup/bsc",
-              "getting-started/wallet-setup/arbitrum",
-              "getting-started/wallet-setup/arbitrum-nova",
-              "getting-started/wallet-setup/avalanche",
-              "getting-started/wallet-setup/polygon",
-              "getting-started/wallet-setup/base",
-              "getting-started/wallet-setup/optimism",
-              "getting-started/wallet-setup/ton"
+            "tab": "Documentation",
+            "icon": "book-open",
+            "groups": [
+              {
+                "group": "Learn",
+                "pages": [
+                  "index",
+                  "learn/introduction",
+                  "learn/try-it-out",
+                  "learn/walkthrough",
+                  "learn/use-case",
+                  "learn/vs-others"
+                ]
+              },
+              {
+                "group": "Getting Started",
+                "pages": [
+                  "getting-started/register-account",
+                  "getting-started/create-a-store",
+                  {
+                    "group": "Wallet Setup",
+                    "pages": [
+                      "getting-started/wallet-setup/index",
+                      "getting-started/wallet-setup/connect-wallet",
+                      "getting-started/wallet-setup/create-wallet",
+                      "getting-started/wallet-setup/bitcoin",
+                      "getting-started/wallet-setup/bitcoin-lightning-network",
+                      "getting-started/wallet-setup/litecoin",
+                      "getting-started/wallet-setup/xrp",
+                      "getting-started/wallet-setup/bitcoin-cash",
+                      "getting-started/wallet-setup/ethereum",
+                      "getting-started/wallet-setup/tron",
+                      "getting-started/wallet-setup/solana",
+                      "getting-started/wallet-setup/bsc",
+                      "getting-started/wallet-setup/arbitrum",
+                      "getting-started/wallet-setup/arbitrum-nova",
+                      "getting-started/wallet-setup/avalanche",
+                      "getting-started/wallet-setup/polygon",
+                      "getting-started/wallet-setup/base",
+                      "getting-started/wallet-setup/optimism",
+                      "getting-started/wallet-setup/ton"
+                    ]
+                  },
+                  "getting-started/what-next"
+                ]
+              },
+              {
+                "group": "Features",
+                "pages": [
+                  "features/dashboard",
+                  "features/wallet",
+                  "features/invoices",
+                  "features/payment-requests",
+                  {
+                    "group": "Pull Payments",
+                    "pages": [
+                      "features/pull-payments/index",
+                      "features/pull-payments/refunds"
+                    ]
+                  },
+                  "features/payouts",
+                  "features/escrow",
+                  "features/create2-deposits",
+                  "features/reporting",
+                  "features/webhooks",
+                  "features/audit-log"
+                ]
+              },
+              {
+                "group": "Support and Community",
+                "pages": [
+                  "support-and-community/trouble-shooting",
+                  "support-and-community/support",
+                  "support-and-community/community"
+                ]
+              }
             ]
           },
-          "getting-started/what-next"
-        ]
-      },
-      {
-        "group": "Features",
-        "pages": [
-          "features/dashboard",
-          "features/wallet",
-          "features/invoices",
-          "features/payment-requests",
           {
-            "group": "Pull Payments",
-            "pages": [
-              "features/pull-payments/index",
-              "features/pull-payments/refunds"
+            "tab": "API Reference",
+            "icon": "terminal",
+            "groups": [
+              {
+                "group": "API Reference",
+                "openapi": "/openapi.yaml",
+                "pages": [
+                  "api-reference/overview",
+                  "integrations/custom-integration"
+                ]
+              }
             ]
           },
-          "features/payouts",
-          "features/escrow",
-          "features/create2-deposits",
-          "features/reporting",
-          "features/webhooks",
-          "features/audit-log",
-          "features/plugins"
+          {
+            "tab": "Plugins",
+            "icon": "puzzle-piece",
+            "groups": [
+              {
+                "group": "Plugins",
+                "pages": [
+                  "plugins/index",
+                  "plugins/shopify",
+                  "plugins/point-of-sale",
+                  "plugins/pay-button",
+                  "plugins/crowdfunding"
+                ]
+              }
+            ]
+          },
+          {
+            "tab": "Self-Hosting",
+            "icon": "server",
+            "groups": [
+              {
+                "group": "Deployment",
+                "pages": [
+                  "deployment/self-hosting",
+                  "deployment/architecture",
+                  "deployment/escrow-ops-runbook"
+                ]
+              }
+            ]
+          }
         ]
       },
       {
-        "group": "Integrations",
-        "pages": [
-          "integrations/custom-integration",
-          "integrations/shopify"
-        ]
-      },
-      {
-        "group": "Deployment",
-        "pages": [
-          "deployment/self-hosting",
-          "deployment/architecture",
-          "deployment/escrow-ops-runbook"
-        ]
-      },
-      {
-        "group": "Plugins",
-        "pages": [
-          "plugins/index"
-        ]
-      },
-      {
-        "group": "Support and Community",
-        "pages": [
-          "support-and-community/trouble-shooting",
-          "support-and-community/support",
-          "support-and-community/community"
+        "language": "cn",
+        "tabs": [
+          {
+            "tab": "文档",
+            "icon": "book-open",
+            "groups": [
+              {
+                "group": "了解",
+                "pages": [
+                  "zh/index",
+                  "zh/learn/introduction",
+                  "zh/learn/try-it-out",
+                  "zh/learn/walkthrough",
+                  "zh/learn/use-case",
+                  "zh/learn/vs-others"
+                ]
+              },
+              {
+                "group": "快速开始",
+                "pages": [
+                  "zh/getting-started/register-account",
+                  "zh/getting-started/create-a-store",
+                  {
+                    "group": "钱包配置",
+                    "pages": [
+                      "zh/getting-started/wallet-setup/index",
+                      "zh/getting-started/wallet-setup/connect-wallet",
+                      "zh/getting-started/wallet-setup/create-wallet",
+                      "zh/getting-started/wallet-setup/bitcoin",
+                      "zh/getting-started/wallet-setup/bitcoin-lightning-network",
+                      "zh/getting-started/wallet-setup/litecoin",
+                      "zh/getting-started/wallet-setup/xrp",
+                      "zh/getting-started/wallet-setup/bitcoin-cash",
+                      "zh/getting-started/wallet-setup/ethereum",
+                      "zh/getting-started/wallet-setup/tron",
+                      "zh/getting-started/wallet-setup/solana",
+                      "zh/getting-started/wallet-setup/bsc",
+                      "zh/getting-started/wallet-setup/arbitrum",
+                      "zh/getting-started/wallet-setup/arbitrum-nova",
+                      "zh/getting-started/wallet-setup/avalanche",
+                      "zh/getting-started/wallet-setup/polygon",
+                      "zh/getting-started/wallet-setup/base",
+                      "zh/getting-started/wallet-setup/optimism",
+                      "zh/getting-started/wallet-setup/ton"
+                    ]
+                  },
+                  "zh/getting-started/what-next"
+                ]
+              },
+              {
+                "group": "核心功能",
+                "pages": [
+                  "zh/features/dashboard",
+                  "zh/features/wallet",
+                  "zh/features/invoices",
+                  "zh/features/payment-requests",
+                  {
+                    "group": "拉取支付",
+                    "pages": [
+                      "zh/features/pull-payments/index",
+                      "zh/features/pull-payments/refunds"
+                    ]
+                  },
+                  "zh/features/payouts",
+                  "zh/features/escrow",
+                  "zh/features/create2-deposits",
+                  "zh/features/reporting",
+                  "zh/features/webhooks",
+                  "zh/features/audit-log"
+                ]
+              },
+              {
+                "group": "支持与社区",
+                "pages": [
+                  "zh/support-and-community/trouble-shooting",
+                  "zh/support-and-community/support",
+                  "zh/support-and-community/community"
+                ]
+              }
+            ]
+          },
+          {
+            "tab": "API 参考",
+            "icon": "terminal",
+            "groups": [
+              {
+                "group": "API 参考",
+                "openapi": "/openapi.yaml",
+                "pages": [
+                  "zh/api-reference/overview",
+                  "zh/integrations/custom-integration"
+                ]
+              }
+            ]
+          },
+          {
+            "tab": "插件",
+            "icon": "puzzle-piece",
+            "groups": [
+              {
+                "group": "插件",
+                "pages": [
+                  "zh/plugins/index",
+                  "zh/plugins/shopify",
+                  "zh/plugins/point-of-sale",
+                  "zh/plugins/pay-button",
+                  "zh/plugins/crowdfunding"
+                ]
+              }
+            ]
+          },
+          {
+            "tab": "自托管部署",
+            "icon": "server",
+            "groups": [
+              {
+                "group": "部署与运维",
+                "pages": [
+                  "zh/deployment/self-hosting",
+                  "zh/deployment/architecture",
+                  "zh/deployment/escrow-ops-runbook"
+                ]
+              }
+            ]
+          }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Home",
-          "href": "/",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Main Site",
-          "href": "https://cryptopayserver.online",
-          "icon": "globe"
-        }
-      ]
-    }
+    ]
   },
   "logo": {
     "light": "/logo/light.svg",
@@ -160,5 +317,15 @@
       "github": "https://github.com/cryptopayserver00/cryptopayserver",
       "telegram": "https://t.me/cryptopayserver"
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/integrations/shopify",
+      "destination": "/plugins/shopify"
+    },
+    {
+      "source": "/features/plugins",
+      "destination": "/plugins/index"
+    }
+  ]
 }

@@ -10,7 +10,7 @@ description: "Move from a working test invoice to a production-ready merchant se
   <Card title="Configure webhooks" icon="webhook" href="/features/webhooks">
     Verify signed payment events and monitor delivery history.
   </Card>
-  <Card title="Connect a plugin" icon="puzzle-piece" href="/features/plugins">
+  <Card title="Connect a plugin" icon="puzzle-piece" href="/plugins/index">
     Use Shopify, Point of Sale, Pay Button, or Crowdfunding.
   </Card>
   <Card title="Invite your team" icon="users" href="/features/dashboard">

@@ -1,0 +1,1417 @@
+openapi: 3.0.3
+info:
+  title: CryptoPayServer Public & Merchant API
+  version: 1.1.0
+  description: |
+    Complete OpenAPI 3.0.3 reference for CryptoPayServer's merchant, checkout, escrow,
+    CREATE2 sweep, payout, webhook, plugin, and reporting APIs.
+
+    **Authentication modes:**
+    - **Store API Key (`X-API-Key`)**: Recommended for backend invoice, escrow, and CREATE2 sweep integrations.
+    - **Public Access Token (`access_token` query/header)**: Signed per-resource token used by checkout pages, payment requests, pull payments, and embedded plugins.
+    - **Session Cookie (`SessionCookie`)**: Authenticated merchant dashboard session for store operations (payout approvals, webhooks, reporting, audit logs).
+
+    **Excluded routes:** Account login/2FA, role management, wallet private-key exports, and internal cron jobs are intentionally excluded.
+
+    **Response envelope:** Business responses return `{ "result": boolean, "message": string, "data": object | null }`.
+servers:
+  - url: https://pay.example.com
+    description: Self-hosted CryptoPayServer instance
+security:
+  - ApiKeyAuth: []
+tags:
+  - name: Invoices
+    description: Create, look up, and track crypto invoices
+  - name: Escrow
+    description: Hold, release, refund, and reconcile escrowed invoices
+  - name: CREATE2 Sweeps
+    description: Queue, execute, and multisig-sweep CREATE2 deposit receivers
+  - name: Payment Requests
+    description: Reusable payment request links and external checkout invoices
+  - name: Pull Payments & Payouts
+    description: Pull payments, payout claims, approvals, and multisig payouts
+  - name: Plugins (POS / Pay Button / Crowdfund)
+    description: Public checkout invoice creation for Point of Sale, Pay Buttons, and Crowdfunds
+  - name: Webhooks
+    description: Configure store webhooks, test delivery, and inspect/retry deliveries
+  - name: Reporting & Audit
+    description: Export store transaction reports and query operation audit logs
+  - name: Utilities
+    description: Public health, exchange rates, and network status endpoints
+
+paths:
+  # ==================== Invoices ====================
+  /api/invoice/create_invoice:
+    post:
+      tags: [Invoices]
+      summary: Create an invoice
+      description: "Creates a new crypto invoice for a store. Requires API key permission Create an invoice (2) or merchant session."
+      operationId: createInvoice
+      security:
+        - ApiKeyAuth: []
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInvoiceRequest'
+      responses:
+        '200':
+          description: "Invoice creation result (`result: true` on success)"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateInvoiceResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/invoice/find_invoice_by_order_id:
+    get:
+      tags: [Invoices]
+      summary: Look up invoice by order_id
+      description: "Retrieves invoice status, crypto/fiat amounts, escrow status, and checkout access token. Requires API key permission View (1), Create (2), or Modify (3) invoices."
+      operationId: findInvoiceByOrderId
+      security:
+        - ApiKeyAuth: []
+        - SessionCookie: []
+      parameters:
+        - name: store_id
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: order_id
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invoice lookup result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceLookupResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/invoice/find_invoice_by_id:
+    get:
+      tags: [Invoices]
+      summary: Look up public invoice by ID
+      description: "Returns checkout-facing invoice details using a signed resource access_token or authenticated merchant session."
+      operationId: findInvoiceById
+      security:
+        - AccessTokenQuery: []
+        - SessionCookie: []
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: access_token
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invoice payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceLookupResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/invoice/find_invoice_by_source_type:
+    get:
+      tags: [Invoices]
+      summary: List invoices by source type
+      description: "Lists invoices created from a specific source (e.g. payment_request, pay_button, point_of_sale, crowdfund)."
+      operationId: findInvoiceBySourceType
+      security:
+        - AccessTokenQuery: []
+        - SessionCookie: []
+      parameters:
+        - name: source_type
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: external_payment_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: access_token
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching invoices
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/invoice/create_invoice_from_external:
+    post:
+      tags: [Invoices]
+      summary: Create invoice from a Payment Request
+      description: "Creates an invoice from a public Payment Request link using its signed access_token."
+      operationId: createInvoiceFromExternal
+      security:
+        - AccessTokenQuery: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payment_request_id, chain_id, crypto, crypto_amount, rate]
+              properties:
+                payment_request_id:
+                  type: integer
+                chain_id:
+                  type: integer
+                crypto:
+                  type: string
+                amount:
+                  type: string
+                crypto_amount:
+                  type: string
+                rate:
+                  type: string
+                buyer_email:
+                  type: string
+                  format: email
+      responses:
+        '200':
+          description: Created checkout invoice
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateInvoiceResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ==================== Escrow ====================
+  /api/invoice/release_invoice_escrow:
+    post:
+      tags: [Escrow]
+      summary: Release escrowed invoice funds
+      description: "Releases a held escrow invoice (creating split payouts and optionally queueing a CREATE2 sweep). Requires API key permission Modify invoices (3)."
+      operationId: releaseInvoiceEscrow
+      security:
+        - ApiKeyAuth: []
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EscrowActionRequest'
+      responses:
+        '200':
+          description: Escrow release result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/invoice/refund_invoice_escrow:
+    post:
+      tags: [Escrow]
+      summary: Refund escrowed invoice
+      description: "Initiates a refund for a held escrow invoice or records a post-release refund. Requires API key permission Modify invoices (3)."
+      operationId: refundInvoiceEscrow
+      security:
+        - ApiKeyAuth: []
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EscrowRefundRequest'
+      responses:
+        '200':
+          description: Escrow refund result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/invoice/find_escrow_reconciliation:
+    get:
+      tags: [Escrow]
+      summary: Reconcile escrow invoices and payouts
+      description: "Returns escrow ledger reconciliation records, payout statuses, and multisig sweep proposals for a store. Requires API key permission View (1), Create (2), or Modify (3) invoices."
+      operationId: findEscrowReconciliation
+      security:
+        - ApiKeyAuth: []
+        - SessionCookie: []
+      parameters:
+        - name: store_id
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: network
+          in: query
+          required: false
+          description: "1 = mainnet, 2 = testnet"
+          schema:
+            type: integer
+            enum: [1, 2]
+      responses:
+        '200':
+          description: Reconciliation report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ==================== CREATE2 Sweeps ====================
+  /api/invoice/create_deposit_sweep_job:
+    post:
+      tags: [CREATE2 Sweeps]
+      summary: Queue a CREATE2 deposit sweep job
+      description: "Queues a deposit_sweep_jobs entry for a CREATE2 invoice so the deposit receiver clone can be deployed and swept to the store treasury. Requires API key permission Modify invoices (3)."
+      operationId: createDepositSweepJob
+      security:
+        - ApiKeyAuth: []
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRefRequest'
+      responses:
+        '200':
+          description: Sweep job queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/invoice/execute_deposit_sweep_job:
+    post:
+      tags: [CREATE2 Sweeps]
+      summary: Execute a queued CREATE2 sweep job
+      description: "Deploys the CREATE2 deposit clone if needed and sweeps funds to the store treasury (requires merchant session)."
+      operationId: executeDepositSweepJob
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_id, job_id]
+              properties:
+                store_id:
+                  type: integer
+                job_id:
+                  type: integer
+      responses:
+        '200':
+          description: Sweep execution result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/invoice/propose_multisig_deposit_sweep:
+    post:
+      tags: [CREATE2 Sweeps]
+      summary: Propose a multisig CREATE2 deploy/sweep transaction
+      description: "Builds an unsigned deployDeposit or sweepToken proposal when the CREATE2 treasury is a multisig."
+      operationId: proposeMultisigDepositSweep
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_id, job_id]
+              properties:
+                store_id:
+                  type: integer
+                job_id:
+                  type: integer
+      responses:
+        '200':
+          description: Unsigned multisig proposal created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/invoice/sign_multisig_deposit_sweep:
+    post:
+      tags: [CREATE2 Sweeps]
+      summary: Submit a signature for a multisig sweep proposal
+      operationId: signMultisigDepositSweep
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_id, proposal_id, signature]
+              properties:
+                store_id:
+                  type: integer
+                proposal_id:
+                  type: integer
+                signature:
+                  type: string
+      responses:
+        '200':
+          description: Signature recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/invoice/broadcast_multisig_deposit_sweep:
+    post:
+      tags: [CREATE2 Sweeps]
+      summary: Broadcast a fully signed multisig sweep proposal
+      operationId: broadcastMultisigDepositSweep
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_id, proposal_id]
+              properties:
+                store_id:
+                  type: integer
+                proposal_id:
+                  type: integer
+      responses:
+        '200':
+          description: Transaction broadcast result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  # ==================== Payment Requests ====================
+  /api/paymentrequest/find_payment_request:
+    get:
+      tags: [Payment Requests]
+      summary: List store payment requests
+      operationId: findPaymentRequests
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: store_id
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: network
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum: [1, 2]
+      responses:
+        '200':
+          description: List of payment requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/paymentrequest/create_payment_request:
+    post:
+      tags: [Payment Requests]
+      summary: Create a payment request
+      operationId: createPaymentRequest
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_id, network, title, amount, currency]
+              properties:
+                store_id:
+                  type: integer
+                network:
+                  type: integer
+                  enum: [1, 2]
+                title:
+                  type: string
+                amount:
+                  type: string
+                currency:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                show_allow_custom_amount:
+                  type: integer
+                  enum: [1, 2]
+                expiration_at:
+                  type: integer
+                  description: Expiration timestamp (ms)
+      responses:
+        '200':
+          description: Created payment request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/paymentrequest/find_payment_request_by_id:
+    get:
+      tags: [Payment Requests]
+      summary: Get payment request by ID
+      description: "Publicly readable with signed access_token, or by authenticated store member."
+      operationId: findPaymentRequestById
+      security:
+        - AccessTokenQuery: []
+        - SessionCookie: []
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: access_token
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Payment request details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/paymentrequest/update_payment_request_by_id:
+    put:
+      tags: [Payment Requests]
+      summary: Update a payment request
+      operationId: updatePaymentRequestById
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id:
+                  type: integer
+                payment_request_status:
+                  type: string
+                title:
+                  type: string
+                amount:
+                  type: string
+      responses:
+        '200':
+          description: Updated payment request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  # ==================== Pull Payments & Payouts ====================
+  /api/pullpayment/find_pull_payment:
+    get:
+      tags: [Pull Payments & Payouts]
+      summary: List store pull payments
+      operationId: findPullPayments
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: store_id
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Pull payments list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/pullpayment/create_pull_payment:
+    post:
+      tags: [Pull Payments & Payouts]
+      summary: Create a pull payment
+      operationId: createPullPayment
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_id, network, name, amount, currency]
+              properties:
+                store_id:
+                  type: integer
+                network:
+                  type: integer
+                  enum: [1, 2]
+                name:
+                  type: string
+                amount:
+                  type: string
+                currency:
+                  type: string
+                show_auto_approve_claim:
+                  type: integer
+                  enum: [1, 2]
+      responses:
+        '200':
+          description: Created pull payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/pullpayment/find_pull_payment_by_id:
+    get:
+      tags: [Pull Payments & Payouts]
+      summary: Get pull payment by ID
+      description: "Accessible via signed access_token (claim page) or merchant session."
+      operationId: findPullPaymentById
+      security:
+        - AccessTokenQuery: []
+        - SessionCookie: []
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: access_token
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pull payment details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/payout/create_payout:
+    post:
+      tags: [Pull Payments & Payouts]
+      summary: Claim a payout from a Pull Payment
+      description: "Creates a payout claim against a Pull Payment using its signed access_token."
+      operationId: createPayout
+      security:
+        - AccessTokenQuery: []
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pull_payment_id, address, chain_id, crypto, amount]
+              properties:
+                pull_payment_id:
+                  type: integer
+                address:
+                  type: string
+                chain_id:
+                  type: integer
+                crypto:
+                  type: string
+                amount:
+                  type: string
+      responses:
+        '200':
+          description: Payout claim created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/payout/find_payout:
+    get:
+      tags: [Pull Payments & Payouts]
+      summary: List store payouts
+      operationId: findPayouts
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: store_id
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Payout list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/payout/update_payout_by_id:
+    put:
+      tags: [Pull Payments & Payouts]
+      summary: Approve, cancel, or mark payout as sent
+      operationId: updatePayoutById
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, payout_status]
+              properties:
+                id:
+                  type: integer
+                payout_status:
+                  type: string
+                tx:
+                  type: string
+      responses:
+        '200':
+          description: Payout updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/payout/propose_multisig_payout:
+    post:
+      tags: [Pull Payments & Payouts]
+      summary: Propose a multisig payout transaction
+      operationId: proposeMultisigPayout
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_id, payout_id]
+              properties:
+                store_id:
+                  type: integer
+                payout_id:
+                  type: integer
+      responses:
+        '200':
+          description: Multisig payout proposal created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/payout/sign_multisig_payout:
+    post:
+      tags: [Pull Payments & Payouts]
+      summary: Sign a multisig payout proposal
+      operationId: signMultisigPayout
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_id, proposal_id, signature]
+              properties:
+                store_id:
+                  type: integer
+                proposal_id:
+                  type: integer
+                signature:
+                  type: string
+      responses:
+        '200':
+          description: Signature added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/payout/broadcast_multisig_payout:
+    post:
+      tags: [Pull Payments & Payouts]
+      summary: Broadcast a signed multisig payout
+      operationId: broadcastMultisigPayout
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_id, proposal_id]
+              properties:
+                store_id:
+                  type: integer
+                proposal_id:
+                  type: integer
+      responses:
+        '200':
+          description: Broadcast result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  # ==================== Plugins ====================
+  /api/paybutton/create_pay_button_invoice:
+    post:
+      tags: [Plugins (POS / Pay Button / Crowdfund)]
+      summary: Create invoice from a Pay Button
+      operationId: createPayButtonInvoice
+      security:
+        - AccessTokenQuery: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pay_button_id, chain_id, crypto, amount, crypto_amount, rate]
+              properties:
+                pay_button_id:
+                  type: integer
+                chain_id:
+                  type: integer
+                crypto:
+                  type: string
+                amount:
+                  type: string
+                crypto_amount:
+                  type: string
+                rate:
+                  type: string
+      responses:
+        '200':
+          description: Created checkout invoice
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateInvoiceResponse'
+
+  /api/pointofsale/create_point_of_sale_invoice:
+    post:
+      tags: [Plugins (POS / Pay Button / Crowdfund)]
+      summary: Create invoice from Point of Sale
+      operationId: createPointOfSaleInvoice
+      security:
+        - AccessTokenQuery: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [point_of_sale_id, chain_id, crypto, amount, crypto_amount, rate]
+              properties:
+                point_of_sale_id:
+                  type: integer
+                chain_id:
+                  type: integer
+                crypto:
+                  type: string
+                amount:
+                  type: string
+                crypto_amount:
+                  type: string
+                rate:
+                  type: string
+      responses:
+        '200':
+          description: Created POS invoice
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateInvoiceResponse'
+
+  /api/crowdfund/find_crowdfund_public:
+    get:
+      tags: [Plugins (POS / Pay Button / Crowdfund)]
+      summary: Fetch public Crowdfund campaign details
+      operationId: findCrowdfundPublic
+      security:
+        - AccessTokenQuery: []
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: access_token
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Public crowdfund info
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/crowdfund/create_crowdfund_invoice:
+    post:
+      tags: [Plugins (POS / Pay Button / Crowdfund)]
+      summary: Create contribution invoice for a Crowdfund
+      operationId: createCrowdfundInvoice
+      security:
+        - AccessTokenQuery: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [crowdfund_id, chain_id, crypto, amount, crypto_amount, rate]
+              properties:
+                crowdfund_id:
+                  type: integer
+                chain_id:
+                  type: integer
+                crypto:
+                  type: string
+                amount:
+                  type: string
+                crypto_amount:
+                  type: string
+                rate:
+                  type: string
+      responses:
+        '200':
+          description: Created contribution invoice
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateInvoiceResponse'
+
+  # ==================== Webhooks ====================
+  /api/setting/find_webhook_setting:
+    get:
+      tags: [Webhooks]
+      summary: List store webhooks
+      operationId: findWebhookSettings
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: store_id
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Configured webhooks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/setting/create_webhook_setting:
+    post:
+      tags: [Webhooks]
+      summary: Create a store webhook
+      operationId: createWebhookSetting
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_id, payload_url]
+              properties:
+                store_id:
+                  type: integer
+                payload_url:
+                  type: string
+                  format: uri
+                secret:
+                  type: string
+                automatic_redelivery:
+                  type: integer
+                  enum: [1, 2]
+                enabled:
+                  type: integer
+                  enum: [1, 2]
+                event_type:
+                  type: integer
+      responses:
+        '200':
+          description: Webhook created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/setting/test_webhook_setting:
+    post:
+      tags: [Webhooks]
+      summary: Send a test webhook event
+      operationId: testWebhookSetting
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id:
+                  type: integer
+      responses:
+        '200':
+          description: Test delivery result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/setting/find_webhook_deliveries:
+    get:
+      tags: [Webhooks]
+      summary: List webhook delivery attempts
+      operationId: findWebhookDeliveries
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: store_id
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: webhook_id
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Delivery log list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/setting/retry_webhook_delivery:
+    post:
+      tags: [Webhooks]
+      summary: Retry a failed webhook delivery
+      operationId: retryWebhookDelivery
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [delivery_id]
+              properties:
+                delivery_id:
+                  type: integer
+      responses:
+        '200':
+          description: Retry queued/completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  # ==================== Reporting & Audit ====================
+  /api/report/find_report:
+    get:
+      tags: [Reporting & Audit]
+      summary: Query store financial reports
+      operationId: findReport
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: store_id
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: network
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum: [1, 2]
+        - name: start_date
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: end_date
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Report rows
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/setting/find_operation_audit_logs:
+    get:
+      tags: [Reporting & Audit]
+      summary: Query store operation audit logs
+      operationId: findOperationAuditLogs
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: store_id
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Audit log entries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  # ==================== Utilities ====================
+  /api/tool/find_crypto_price:
+    get:
+      tags: [Utilities]
+      summary: Get current crypto exchange rate
+      description: Returns current fiat-to-crypto exchange rates from the configured price source.
+      operationId: findCryptoPrice
+      security: []
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: "Comma-separated asset IDs (e.g. tether, ethereum, bitcoin)"
+          schema:
+            type: string
+        - name: currency
+          in: query
+          required: false
+          description: "Target fiat currency code (default usd)"
+          schema:
+            type: string
+            example: usd
+      responses:
+        '200':
+          description: Exchange rate payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/tool/find_network_info:
+    get:
+      tags: [Utilities]
+      summary: Get chain block & sweep status
+      operationId: findNetworkInfo
+      security: []
+      parameters:
+        - name: chain_id
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Network sync status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+
+  /api/health:
+    get:
+      tags: [Utilities]
+      summary: Health check
+      description: Returns service liveness status.
+      operationId: healthCheck
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: "Store API key created in Store Settings -> Access Tokens."
+    AccessTokenQuery:
+      type: apiKey
+      in: query
+      name: access_token
+      description: "Signed per-resource token returned when creating an invoice, payment request, pull payment, or plugin link."
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: cps_session
+      description: "Authenticated merchant dashboard session cookie."
+
+  responses:
+    Unauthorized:
+      description: Missing or invalid credentials
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiEnvelope'
+    Forbidden:
+      description: Credentials lack required store permission
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiEnvelope'
+    TooManyRequests:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiEnvelope'
+
+  schemas:
+    ApiEnvelope:
+      type: object
+      properties:
+        result:
+          type: boolean
+        message:
+          type: string
+        data:
+          nullable: true
+          type: object
+
+    OrderRefRequest:
+      type: object
+      required: [store_id, order_id]
+      properties:
+        store_id:
+          type: integer
+          example: 1
+        order_id:
+          type: string
+          example: "202612100001"
+
+    CreateInvoiceRequest:
+      type: object
+      required: [store_id, chain_id, network, amount, currency, crypto, crypto_amount, rate]
+      properties:
+        store_id:
+          type: integer
+          example: 1
+        chain_id:
+          type: integer
+          description: "Chain ID (e.g. 1 = Ethereum, 6 = Tron)"
+          example: 6
+        network:
+          type: integer
+          enum: [1, 2]
+          description: "1 = mainnet, 2 = testnet"
+          example: 1
+        amount:
+          type: string
+          example: "10.00"
+        currency:
+          type: string
+          example: USD
+        crypto:
+          type: string
+          example: USDT
+        crypto_amount:
+          type: string
+          example: "10.000000"
+        rate:
+          type: string
+          example: "1.00"
+        description:
+          type: string
+          example: "Order 1042"
+        buyer_email:
+          type: string
+          format: email
+          example: "buyer@example.com"
+        metadata:
+          type: string
+          description: JSON-encoded custom metadata string
+          example: '{"orderId":"1042"}'
+        notification_url:
+          type: string
+          format: uri
+          example: "https://merchant.example.com/webhooks/cryptopay"
+        show_btc_ln:
+          type: integer
+          enum: [1, 2]
+          description: "1 = show Lightning option, 2 = hide"
+          example: 2
+        show_btc_url:
+          type: integer
+          enum: [1, 2]
+          description: "1 = show on-chain URI, 2 = hide"
+          example: 1
+
+    CreateInvoiceResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                order_id:
+                  type: string
+                checkout_url:
+                  type: string
+                access_token:
+                  type: string
+
+    InvoiceLookupResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                order_id:
+                  type: string
+                order_status:
+                  type: string
+                  example: Settled
+                amount:
+                  type: string
+                currency:
+                  type: string
+                crypto:
+                  type: string
+                crypto_amount:
+                  type: string
+                destination_address:
+                  type: string
+                escrow_status:
+                  type: string
+                access_token:
+                  type: string
+
+    EscrowActionRequest:
+      type: object
+      required: [store_id, order_id]
+      properties:
+        store_id:
+          type: integer
+          example: 1
+        order_id:
+          type: string
+          example: "202612100001"
+        queue_sweep:
+          type: boolean
+          default: true
+          description: Queue a CREATE2 deposit sweep job automatically on release
+
+    EscrowRefundRequest:
+      type: object
+      required: [store_id, order_id]
+      properties:
+        store_id:
+          type: integer
+          example: 1
+        order_id:
+          type: string
+          example: "202612100001"
+        refund_address:
+          type: string
+          description: Destination wallet address for the refund payout
+        reason:
+          type: string
+          example: "Customer requested cancellation"
